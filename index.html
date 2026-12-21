@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Collection & Loan Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .print-only { display: block !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      canvas { max-width: 100% !important; height: auto !important; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4" style="display:flex;">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shadow-lg mb-3">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Daily Collection System</h1>
+        <p class="text-sm text-slate-500 mt-1">Sign in with your assigned credentials & role</p>
+      </div>
+
+      <div id="loginError" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+          <input id="loginUsername" type="text" placeholder="Enter username"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Role</label>
+          <select id="loginRole"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white">
+            <option value="Director - Admin">Director - Admin</option>
+            <option value="Accountant">Accountant</option>
+            <option value="Field Assistant">Field Assistant</option>
+          </select>
+        </div>
+        <button id="signInBtn" type="button" onclick="window.handleSignIn()"
+          class="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow transition">
+          <i class="fa-solid fa-right-to-bracket mr-2"></i>Login / Sign In
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP CONTAINER -->
+  <div id="appContainer" class="min-h-screen flex" style="display:none;">
+    <!-- Sidebar -->
+    <aside class="no-print w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0 min-h-screen sticky top-0">
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white text-lg">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div>
+          <h2 class="font-bold text-sm leading-tight">Daily Collection</h2>
+          <p class="text-xs text-slate-400">Loan Management</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 text-sm">
+        <button data-tab="dashboard" onclick="window.switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
+        </button>
+        <button data-tab="customers" onclick="window.switchTab('customers')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-users w-5 text-center"></i> Customers
+        </button>
+        <button data-tab="collections" onclick="window.switchTab('collections')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-money-bill-wave w-5 text-center"></i> Daily Collections
+        </button>
+        <button data-tab="collectors" onclick="window.switchTab('collectors')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-id-badge w-5 text-center"></i> Collectors
+        </button>
+        <button data-tab="reports" onclick="window.switchTab('reports')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-file-invoice w-5 text-center"></i> Reports & Print
+        </button>
+        <button data-tab="users" onclick="window.switchTab('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-user-shield w-5 text-center"></i> Manage Users
+        </button>
+        <button data-tab="logs" onclick="window.switchTab('logs')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 text-left">
+          <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i> Deletion Logs
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800 space-y-2">
+        <div class="text-xs text-slate-400">Logged in user</div>
+        <div id="sidebarUserName" class="font-semibold text-sm truncate">-</div>
+        <div id="sidebarUserContact" class="text-[11px] text-slate-400 truncate">-</div>
+        <div id="sidebarUserRole" class="inline-block text-[11px] px-2 py-0.5 rounded bg-blue-600/30 text-blue-300">-</div>
+        <button onclick="window.handleSignOut()" class="w-full mt-2 py-2 rounded-lg bg-slate-800 hover:bg-red-600 text-xs font-medium transition">
+          <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="no-print bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap gap-3 items-center justify-between sticky top-0 z-20">
+        <div>
+          <h1 id="pageTitle" class="text-xl font-bold text-slate-900">Dashboard</h1>
+          <p id="pageSubtitle" class="text-xs text-slate-500">Overview of daily collections and dues</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2 text-xs bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+            <i class="fa-solid fa-user-circle text-blue-600 text-sm"></i>
+            <span id="headerUserName" class="font-semibold text-slate-800">-</span>
+            <span id="headerUserRole" class="text-slate-500">(-)</span>
+          </div>
+          <button id="resetDataBtn" onclick="window.openResetVerifyModal()" class="hidden px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold border border-red-200">
+            <i class="fa-solid fa-rotate mr-1.5"></i>Reset Data
+          </button>
+          <button onclick="window.handleSignOut()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+            <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Logout
+          </button>
+        </div>
+      </header>
+
+      <div class="p-6 space-y-6 flex-1">
+        <!-- DASHBOARD TAB -->
+        <section id="tab-dashboard" class="tab-section space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="text-xs text-slate-500 font-medium">Daily Total Collection</div>
+              <div id="kpiDailyCollected" class="text-2xl font-bold text-emerald-600 mt-1">₹0</div>
+              <div id="kpiTodayDate" class="text-[11px] text-slate-400 mt-1">Today</div>
+            </div>
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="text-xs text-slate-500 font-medium">Daily Total Due</div>
+              <div id="kpiDailyDue" class="text-2xl font-bold text-amber-600 mt-1">₹0</div>
+              <div id="kpiNotCollectedCount" class="text-[11px] text-slate-400 mt-1">0 not collected today</div>
+            </div>
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="text-xs text-slate-500 font-medium">Total Overall Collected</div>
+              <div id="kpiTotalCollected" class="text-2xl font-bold text-blue-600 mt-1">₹0</div>
+              <div class="text-[11px] text-slate-400 mt-1">All recorded payments</div>
+            </div>
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="text-xs text-slate-500 font-medium">Total Customers</div>
+              <div id="kpiTotalCustomers" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Active loan accounts</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-sm">Monthly Collection Report</h3>
+                <select id="dashMonthYear" onchange="window.renderDashboardCharts()" class="text-xs border border-slate-300 rounded px-2 py-1"></select>
+              </div>
+              <div class="h-64"><canvas id="dashMonthlyChart"></canvas></div>
+            </div>
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="font-semibold text-sm mb-3">Yearly Collection Report</h3>
+              <div class="h-64"><canvas id="dashYearlyChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="font-semibold text-sm text-slate-900"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i>Daily Not Collected List</h3>
+              <span id="notCollectedBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">0 Pending</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Customer ID</th>
+                    <th class="px-4 py-3">Name</th>
+                    <th class="px-4 py-3">Contact</th>
+                    <th class="px-4 py-3">Collector</th>
+                    <th class="px-4 py-3">Per Day</th>
+                    <th class="px-4 py-3">Due Days</th>
+                    <th class="px-4 py-3">Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="notCollectedTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMERS TAB -->
+        <section id="tab-customers" class="tab-section hidden space-y-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center justify-between">
+            <input id="customerSearch" type="text" oninput="window.renderCustomers()" placeholder="Search by ID, name, contact, collector..."
+              class="flex-1 min-w-[220px] px-3.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="addCustomerBtn" onclick="window.openAddCustomerModal()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+              <i class="fa-solid fa-plus mr-1.5"></i>Add Customer
+            </button>
+          </div>
+
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">ID</th>
+                  <th class="px-4 py-3">Customer Name</th>
+                  <th class="px-4 py-3">Contact</th>
+                  <th class="px-4 py-3">Email</th>
+                  <th class="px-4 py-3">Collector</th>
+                  <th class="px-4 py-3">Payable</th>
+                  <th class="px-4 py-3">Paid</th>
+                  <th class="px-4 py-3">Balance</th>
+                  <th class="px-4 py-3">Per Day</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customersTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- COLLECTIONS TAB -->
+        <section id="tab-collections" class="tab-section hidden space-y-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-wrap gap-3 items-center justify-between">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                <input id="colFilterCustomer" type="text" oninput="window.renderCollections()" placeholder="Filter by Customer Name"
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                <input id="colFilterCollector" type="text" oninput="window.renderCollections()" placeholder="Filter by Collector Name"
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                <select id="colFilterMonth" onchange="window.renderCollections()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                  <option value="">All Months</option>
+                  <option value="01">January</option><option value="02">February</option><option value="03">March</option>
+                  <option value="04">April</option><option value="05">May</option><option value="06">June</option>
+                  <option value="07">July</option><option value="08">August</option><option value="09">September</option>
+                  <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+                <select id="colFilterYear" onchange="window.renderCollections()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                  <option value="">All Years</option>
+                </select>
+              </div>
+              <button id="addCollectionBtn" onclick="window.openAddCollectionModal()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shrink-0">
+                <i class="fa-solid fa-plus mr-1.5"></i>Add Collection
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+              <span class="text-slate-600">Matching Records: <strong id="colFilteredCount">0</strong></span>
+              <span class="text-slate-700">Filtered Total Collected: <strong id="colFilteredTotal" class="text-emerald-700 text-sm">₹0</strong></span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Customer ID</th>
+                  <th class="px-4 py-3">Customer Name</th>
+                  <th class="px-4 py-3">Collector</th>
+                  <th class="px-4 py-3">Amount</th>
+                  <th class="px-4 py-3">Fine</th>
+                  <th class="px-4 py-3">Notes</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="collectionsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- COLLECTORS TAB -->
+        <section id="tab-collectors" class="tab-section hidden space-y-4">
+          <div class="flex justify-end">
+            <button id="addCollectorBtn" onclick="window.openAddCollectorModal()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+              <i class="fa-solid fa-plus mr-1.5"></i>Add Collector
+            </button>
+          </div>
+          <div id="collectorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- REPORTS TAB -->
+        <section id="tab-reports" class="tab-section hidden space-y-5">
+          <div class="no-print bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Report Mode</label>
+                <select id="reportMode" onchange="window.updateReportInputs()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                  <option value="daily">Daily Report</option>
+                  <option value="monthly">Monthly Report</option>
+                  <option value="yearly">Yearly Report</option>
+                  <option value="range">Date Range</option>
+                  <option value="customerName">By Customer Name</option>
+                  <option value="customerId">By Customer ID</option>
+                </select>
+              </div>
+              <div id="repInputPrimaryWrap">
+                <label id="repInputPrimaryLabel" class="block text-xs font-medium text-slate-600 mb-1">Select Date</label>
+                <input id="repInputPrimary" type="date" onchange="window.renderReport()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div id="repInputSecondaryWrap" class="hidden">
+                <label id="repInputSecondaryLabel" class="block text-xs font-medium text-slate-600 mb-1">End Date</label>
+                <input id="repInputSecondary" type="date" onchange="window.renderReport()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div class="flex items-end gap-2">
+                <button onclick="window.renderReport()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Generate</button>
+                <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">
+                  <i class="fa-solid fa-print mr-1.5"></i>Print
+                </button>
+                <button onclick="window.exportReportCSV()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                  <i class="fa-solid fa-file-csv mr-1.5"></i>CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="print-only text-center mb-4">
+            <h1 class="text-xl font-bold">Daily Collection & Loan Management System</h1>
+            <p id="printReportTitle" class="text-sm text-slate-600">Collection Report</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="print-card bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="font-semibold text-sm mb-3">Monthly Collection Graph</h3>
+              <div class="h-60"><canvas id="repMonthlyChart"></canvas></div>
+            </div>
+            <div class="print-card bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="font-semibold text-sm mb-3">Yearly Collection Graph</h3>
+              <div class="h-60"><canvas id="repYearlyChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="print-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+            <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 id="reportTableHeading" class="font-semibold text-sm">Report Results</h3>
+              <div class="text-sm font-bold text-emerald-700">Total: <span id="reportTotalAmount">₹0</span></div>
+            </div>
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Customer ID</th>
+                  <th class="px-4 py-3">Customer Name</th>
+                  <th class="px-4 py-3">Collector</th>
+                  <th class="px-4 py-3">Amount</th>
+                  <th class="px-4 py-3">Fine</th>
+                  <th class="px-4 py-3">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="reportTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MANAGE USERS TAB -->
+        <section id="tab-users" class="tab-section hidden space-y-4">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center justify-between">
+            <div class="text-sm text-slate-600">Total Registered Users: <strong id="totalUsersCount" class="text-slate-900">0</strong></div>
+            <button onclick="window.openAddUserModal()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+              <i class="fa-solid fa-user-plus mr-1.5"></i>Add User
+            </button>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Username</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3">Contact</th>
+                  <th class="px-4 py-3">Email</th>
+                  <th class="px-4 py-3">Password</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- DELETION LOGS TAB -->
+        <section id="tab-logs" class="tab-section hidden space-y-4">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Time</th>
+                  <th class="px-4 py-3">Username</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3">Category</th>
+                  <th class="px-4 py-3">Deleted Record Details</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div id="addCustomerModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg">Add New Customer</h3>
+        <button onclick="window.closeModal('addCustomerModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div><label class="block text-xs font-medium mb-1">Customer ID *</label><input id="ncId" class="w-full border rounded-lg px-3 py-2" placeholder="e.g. C011" /></div>
+        <div><label class="block text-xs font-medium mb-1">Customer Name *</label><input id="ncName" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Contact Number *</label><input id="ncContact" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Email (optional)</label><input id="ncEmail" type="email" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Collector *</label><select id="ncCollector" class="w-full border rounded-lg px-3 py-2 bg-white"></select></div>
+        <div><label class="block text-xs font-medium mb-1">Issue Date *</label><input id="ncIssueDate" type="date" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Loan Amount (₹) *</label><input id="ncAmount" type="number" oninput="window.calcLoanPreview()" class="w-full border rounded-lg px-3 py-2" value="10000" /></div>
+        <div><label class="block text-xs font-medium mb-1">Tenure (Days) *</label><input id="ncDays" type="number" oninput="window.calcLoanPreview()" class="w-full border rounded-lg px-3 py-2" value="100" /></div>
+        <div><label class="block text-xs font-medium mb-1">Interest Rate (%)</label><input id="ncRate" type="number" oninput="window.calcLoanPreview()" class="w-full border rounded-lg px-3 py-2" value="10" /></div>
+        <div class="bg-blue-50 rounded-lg p-2.5 text-xs flex flex-col justify-center">
+          <div>Payable: <strong id="ncPayablePreview">₹11,000</strong></div>
+          <div>Per Day: <strong id="ncPerDayPreview">₹110</strong></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="window.closeModal('addCustomerModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+        <button onclick="window.saveCustomer()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Save Customer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addCollectionModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg">Add Daily Collection</h3>
+        <button onclick="window.closeModal('addCollectionModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div><label class="block text-xs font-medium mb-1">Customer *</label><select id="nclCustomer" onchange="window.autoFillCollectionAmount()" class="w-full border rounded-lg px-3 py-2 bg-white"></select></div>
+        <div><label class="block text-xs font-medium mb-1">Date *</label><input id="nclDate" type="date" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Collector *</label><select id="nclCollector" class="w-full border rounded-lg px-3 py-2 bg-white"></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1">Amount (₹) *</label><input id="nclAmount" type="number" class="w-full border rounded-lg px-3 py-2" /></div>
+          <div><label class="block text-xs font-medium mb-1">Fine (₹)</label><input id="nclFine" type="number" value="0" class="w-full border rounded-lg px-3 py-2" /></div>
+        </div>
+        <div><label class="block text-xs font-medium mb-1">Notes</label><input id="nclNotes" class="w-full border rounded-lg px-3 py-2" placeholder="Optional note" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="window.closeModal('addCollectionModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+        <button onclick="window.saveCollection()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">Save Collection</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addCollectorModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg">Add Collector</h3>
+        <button onclick="window.closeModal('addCollectorModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div><label class="block text-xs font-medium mb-1">Collector Name *</label><input id="nctrName" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Contact Number *</label><input id="nctrContact" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Designation</label><input id="nctrRole" value="Field Assistant" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Address</label><input id="nctrAddress" class="w-full border rounded-lg px-3 py-2" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="window.closeModal('addCollectorModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+        <button onclick="window.saveCollector()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Save Collector</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addUserModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg">Add User</h3>
+        <button onclick="window.closeModal('addUserModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div><label class="block text-xs font-medium mb-1">Username *</label><input id="nuName" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Password *</label><input id="nuPass" type="password" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Role *</label>
+          <select id="nuRole" class="w-full border rounded-lg px-3 py-2 bg-white">
+            <option value="Director - Admin">Director - Admin</option>
+            <option value="Accountant">Accountant</option>
+            <option value="Field Assistant">Field Assistant</option>
+          </select>
+        </div>
+        <div><label class="block text-xs font-medium mb-1">Contact Number *</label><input id="nuContact" class="w-full border rounded-lg px-3 py-2" /></div>
+        <div><label class="block text-xs font-medium mb-1">Email (optional)</label><input id="nuEmail" type="email" class="w-full border rounded-lg px-3 py-2" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="window.closeModal('addUserModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+        <button onclick="window.saveUser()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Save User</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ledgerModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 id="ledgerTitle" class="font-bold text-lg">Customer Ledger</h3>
+        <button onclick="window.closeModal('ledgerModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="ledgerContent" class="space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- INDIVIDUAL SEND EMAIL MODAL -->
+  <div id="sendEmailModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg"><i class="fa-solid fa-paper-plane text-indigo-600 mr-2"></i>Send Email to Customer</h3>
+        <button onclick="window.closeModal('sendEmailModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">To (Email Address)</label>
+          <input id="seTo" type="email" class="w-full border rounded-lg px-3 py-2 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Subject</label>
+          <input id="seSubject" type="text" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Message</label>
+          <textarea id="seBody" rows="5" class="w-full border rounded-lg px-3 py-2"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="window.copyIndividualEmail()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border">Copy Message</button>
+        <button onclick="window.launchIndividualMailto()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+          <i class="fa-solid fa-envelope mr-1.5"></i>Send via Email App
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN RESET DATA VERIFICATION MODAL -->
+  <div id="resetVerifyModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 border-2 border-red-200">
+      <div class="flex items-center gap-3 text-red-600">
+        <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-base">Are you sure you want to reset all data?</h3>
+          <p class="text-xs text-slate-500">Admin-only irreversible action</p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600">
+        This will delete all current customers, collections, collectors, users, and logs, and restore default demo data.
+        To verify, please type <strong>RESET</strong> below:
+      </p>
+      <input id="resetVerifyInput" type="text" placeholder="Type RESET to confirm"
+        class="w-full px-3.5 py-2 rounded-lg border border-red-300 text-sm outline-none focus:ring-2 focus:ring-red-500" />
+      <div id="resetVerifyError" class="hidden text-xs text-red-600 font-medium"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="window.closeModal('resetVerifyModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+        <button onclick="window.executeResetData()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Yes, Reset All Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+      <h3 class="font-bold text-base text-slate-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600">Are you sure?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="window.closeModal('confirmModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-[60] hidden px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-sm font-medium"></div>
+
+  <script>
+    const STORAGE_KEY = 'daily_collection_app_v5';
+    const DEFAULT_STATE = {
+      users: [
+        { username: 'admin', password: '123', role: 'Director - Admin', contact: '9856000001', email: 'admin@dailycollection.local' },
+        { username: 'Romi singh', password: '123', role: 'Director - Admin', contact: '9856112233', email: 'romi@dailycollection.local' },
+        { username: 'Neta', password: '123', role: 'Director - Admin', contact: '9856223344', email: '' },
+        { username: 'Rani', password: '123', role: 'Accountant', contact: '9856334455', email: 'rani@dailycollection.local' },
+        { username: 'Memcha', password: '123', role: 'Field Assistant', contact: '9856445566', email: '' },
+        { username: 'Suraj', password: '123', role: 'Field Assistant', contact: '9856556677', email: '' }
+      ],
+      collectors: [
+        { id: 'COL1', name: 'Memcha', contact: '9856445566', designation: 'Field Assistant', address: 'DM College' },
+        { id: 'COL2', name: 'Suraj', contact: '9856556677', designation: 'Field Assistant', address: 'Wangkhei' },
+        { id: 'COL3', name: 'Romi singh', contact: '9856112233', designation: 'Director', address: 'Wangkhei' }
+      ],
+      customers: [
+        { id: 'C001', name: 'Kismat', contact: '9856167007', email: 'kismat@example.com', collector: 'Memcha', issueDate: '2026-10-01', amount: 15000, days: 100, rate: 10, payable: 16500, perDay: 165 },
+        { id: 'C002', name: 'Nitan', contact: '7005582626', email: 'nitan@example.com', collector: 'Suraj', issueDate: '2026-10-05', amount: 10000, days: 100, rate: 10, payable: 11000, perDay: 110 },
+        { id: 'C003', name: 'Anil', contact: '8956512221', email: '', collector: 'Memcha', issueDate: '2026-10-10', amount: 12000, days: 100, rate: 10, payable: 13200, perDay: 132 },
+        { id: 'C004', name: 'Houkip', contact: '9774409840', email: 'houkip@example.com', collector: 'Suraj', issueDate: '2026-11-01', amount: 10000, days: 100, rate: 10, payable: 11000, perDay: 110 },
+        { id: 'C005', name: 'Romesh', contact: '256156', email: '', collector: 'Memcha', issueDate: '2026-11-05', amount: 20000, days: 100, rate: 10, payable: 22000, perDay: 220 },
+        { id: 'C006', name: 'Raja', contact: '1516611', email: 'raja@example.com', collector: 'Suraj', issueDate: '2026-11-10', amount: 10000, days: 100, rate: 10, payable: 11000, perDay: 110 },
+        { id: 'C007', name: 'Danny', contact: '445511', email: '', collector: 'Memcha', issueDate: '2026-11-12', amount: 15000, days: 100, rate: 10, payable: 16500, perDay: 165 },
+        { id: 'C008', name: 'Romila', contact: '977445155', email: 'romila@example.com', collector: 'Suraj', issueDate: '2026-11-15', amount: 18000, days: 100, rate: 10, payable: 19800, perDay: 198 },
+        { id: 'C009', name: 'Haokip', contact: '55462123', email: '', collector: 'Memcha', issueDate: '2026-11-20', amount: 10000, days: 100, rate: 10, payable: 11000, perDay: 110 }
+      ],
+      collections: [
+        { id: 1, date: '2026-12-22', customerId: 'C001', customerName: 'Kismat', collector: 'Memcha', amount: 165, fine: 0, notes: 'Daily' },
+        { id: 2, date: '2026-12-22', customerId: 'C002', customerName: 'Nitan', collector: 'Suraj', amount: 110, fine: 0, notes: 'Daily' },
+        { id: 3, date: '2026-12-21', customerId: 'C001', customerName: 'Kismat', collector: 'Memcha', amount: 165, fine: 0, notes: '' },
+        { id: 4, date: '2026-12-20', customerId: 'C003', customerName: 'Anil', collector: 'Memcha', amount: 132, fine: 0, notes: '' },
+        { id: 5, date: '2026-11-25', customerId: 'C004', customerName: 'Houkip', collector: 'Suraj', amount: 220, fine: 0, notes: '2 days' },
+        { id: 6, date: '2026-11-18', customerId: 'C005', customerName: 'Romesh', collector: 'Memcha', amount: 220, fine: 0, notes: '' },
+        { id: 7, date: '2025-12-10', customerId: 'C006', customerName: 'Raja', collector: 'Suraj', amount: 550, fine: 0, notes: '2025 entry' }
+      ],
+      deletionLogs: []
+    };
+
+    let appState = null;
+    let currentUser = null;
+    let charts = {};
+    let confirmCallback = null;
+    let revealedPasswords = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+            parsed.users = JSON.parse(JSON.stringify(DEFAULT_STATE.users));
+          }
+          return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+    }
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
+    function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+    function getCustomerPaid(id) {
+      return appState.collections.filter(c => c.customerId === id).reduce((s, c) => s + Number(c.amount || 0), 0);
+    }
+    function addDeletionLog(category, details) {
+      if (!currentUser) return;
+      const now = new Date();
+      appState.deletionLogs.unshift({
+        date: now.toISOString().slice(0, 10),
+        time: now.toTimeString().slice(0, 8),
+        username: currentUser.username,
+        role: currentUser.role,
+        category,
+        details
+      });
+    }
+
+    window.openModal = (id) => {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.style.display = 'flex';
+    };
+    window.closeModal = (id) => {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.style.display = 'none';
+    };
+    function showConfirm(msg, cb) {
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = cb;
+      window.openModal('confirmModal');
+    }
+    document.getElementById('confirmOkBtn').onclick = () => {
+      window.closeModal('confirmModal');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    };
+
+    window.handleSignIn = () => {
+      const u = document.getElementById('loginUsername').value.trim();
+      const p = document.getElementById('loginPassword').value;
+      const r = document.getElementById('loginRole').value;
+      const err = document.getElementById('loginError');
+      err.classList.add('hidden');
+      const found = appState.users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p && x.role === r);
+      if (!found) {
+        err.textContent = 'Invalid username, password, or role mismatch.';
+        err.classList.remove('hidden');
+        return;
+      }
+      currentUser = found;
+      try { sessionStorage.setItem('dc_current_user', JSON.stringify(found)); } catch (e) {}
+      applyUserSession();
+    };
+
+    window.handleSignOut = () => {
+      currentUser = null;
+      try { sessionStorage.removeItem('dc_current_user'); } catch (e) {}
+      document.getElementById('appContainer').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('loginPassword').value = '';
+    };
+
+    function applyUserSession() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appContainer').style.display = 'flex';
+      document.getElementById('sidebarUserName').textContent = currentUser.username;
+      document.getElementById('sidebarUserContact').textContent = currentUser.contact ? `📞 ${currentUser.contact}` : '';
+      document.getElementById('sidebarUserRole').textContent = currentUser.role;
+      document.getElementById('headerUserName').textContent = currentUser.username;
+      document.getElementById('headerUserRole').textContent = `(${currentUser.role})`;
+
+      const isAdmin = currentUser.role === 'Director - Admin';
+      const isAcc = currentUser.role === 'Accountant';
+      const isFA = currentUser.role === 'Field Assistant';
+
+      document.querySelector('[data-tab="dashboard"]').style.display = (isAdmin || isAcc) ? '' : 'none';
+      document.querySelector('[data-tab="collectors"]').style.display = isAdmin ? '' : 'none';
+      document.querySelector('[data-tab="reports"]').style.display = (isAdmin || isAcc) ? '' : 'none';
+      document.querySelector('[data-tab="users"]').style.display = isAdmin ? '' : 'none';
+      document.querySelector('[data-tab="logs"]').style.display = isAdmin ? '' : 'none';
+
+      document.getElementById('addCustomerBtn').style.display = isAdmin ? '' : 'none';
+      document.getElementById('addCollectionBtn').style.display = (isAdmin || isFA) ? '' : 'none';
+      document.getElementById('addCollectorBtn').style.display = isAdmin ? '' : 'none';
+      document.getElementById('resetDataBtn').classList.toggle('hidden', !isAdmin);
+
+      populateYearSelectors();
+      window.switchTab((isAdmin || isAcc) ? 'dashboard' : 'collections');
+    }
+
+    window.switchTab = (tab) => {
+      const isAdmin = currentUser.role === 'Director - Admin';
+      const isAcc = currentUser.role === 'Accountant';
+      if (tab === 'dashboard' && !(isAdmin || isAcc)) tab = 'collections';
+      if (tab === 'reports' && !(isAdmin || isAcc)) tab = 'collections';
+      if (['collectors', 'users', 'logs'].includes(tab) && !isAdmin) tab = 'collections';
+
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('bg-blue-600', b.dataset.tab === tab));
+
+      const titles = {
+        dashboard: ['Dashboard', 'Daily totals, pending list & graphical overview'],
+        customers: ['Customers', 'Loan accounts, contact details, ledgers & individual email'],
+        collections: ['Daily Collections', 'Record and filter daily collection entries'],
+        collectors: ['Collectors', 'Manage field collectors & contact numbers'],
+        reports: ['Reports & Print', 'Filter by day, month, year, range or customer'],
+        users: ['Manage Users', 'Admin user management & role assignment'],
+        logs: ['Deletion Logs', 'Audit trail of all deleted records']
+      };
+      document.getElementById('pageTitle').textContent = titles[tab][0];
+      document.getElementById('pageSubtitle').textContent = titles[tab][1];
+
+      if (tab === 'dashboard') window.renderDashboard();
+      if (tab === 'customers') window.renderCustomers();
+      if (tab === 'collections') window.renderCollections();
+      if (tab === 'collectors') window.renderCollectors();
+      if (tab === 'reports') { window.updateReportInputs(); window.renderReport(); }
+      if (tab === 'users') window.renderUsers();
+      if (tab === 'logs') window.renderLogs();
+    };
+
+    function populateYearSelectors() {
+      const years = [...new Set(appState.collections.map(c => c.date.slice(0, 4)).concat(['2025', '2026']))].sort().reverse();
+      document.getElementById('dashMonthYear').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('colFilterYear').innerHTML = `<option value="">All Years</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+    }
+
+    window.renderDashboard = () => {
+      const today = todayStr();
+      document.getElementById('kpiTodayDate').textContent = today;
+      const dailyCols = appState.collections.filter(c => c.date === today);
+      const dailyCollected = dailyCols.reduce((s, c) => s + Number(c.amount || 0), 0);
+      const collectedIds = new Set(dailyCols.map(c => c.customerId));
+
+      const notCollected = appState.customers.filter(cust => {
+        const paid = getCustomerPaid(cust.id);
+        return paid < cust.payable && !collectedIds.has(cust.id);
+      });
+      const dailyDue = notCollected.reduce((s, c) => s + Number(c.perDay || 0), 0);
+      const totalCollected = appState.collections.reduce((s, c) => s + Number(c.amount || 0), 0);
+
+      document.getElementById('kpiDailyCollected').textContent = fmtINR(dailyCollected);
+      document.getElementById('kpiDailyDue').textContent = fmtINR(dailyDue);
+      document.getElementById('kpiNotCollectedCount').textContent = `${notCollected.length} not collected today`;
+      document.getElementById('kpiTotalCollected').textContent = fmtINR(totalCollected);
+      document.getElementById('kpiTotalCustomers').textContent = appState.customers.length;
+      document.getElementById('notCollectedBadge').textContent = `${notCollected.length} Pending`;
+
+      document.getElementById('notCollectedTableBody').innerHTML = notCollected.map(c => {
+        const paid = getCustomerPaid(c.id);
+        const bal = Math.max(0, c.payable - paid);
+        const expectedDays = Math.max(0, Math.floor((new Date(today) - new Date(c.issueDate)) / 86400000) + 1);
+        const paidDays = Math.floor(paid / (c.perDay || 1));
+        const dueDays = Math.max(1, expectedDays - paidDays);
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-medium">${c.id}</td>
+          <td class="px-4 py-2.5 font-semibold text-slate-900">${c.name}</td>
+          <td class="px-4 py-2.5">${c.contact || '-'}</td>
+          <td class="px-4 py-2.5">${c.collector}</td>
+          <td class="px-4 py-2.5">${fmtINR(c.perDay)}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">${dueDays} days</span></td>
+          <td class="px-4 py-2.5 font-semibold text-amber-700">${fmtINR(bal)}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">All active customers have paid today!</td></tr>`;
+
+      window.renderDashboardCharts();
+    };
+
+    function buildChartData(year) {
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const mVals = Array(12).fill(0);
+      const yMap = {};
+      appState.collections.forEach(c => {
+        const y = c.date.slice(0, 4);
+        const m = parseInt(c.date.slice(5, 7), 10) - 1;
+        yMap[y] = (yMap[y] || 0) + Number(c.amount || 0);
+        if (y === String(year) && m >= 0 && m < 12) mVals[m] += Number(c.amount || 0);
+      });
+      const yLabels = Object.keys(yMap).sort();
+      return { months, mVals, yLabels, yVals: yLabels.map(k => yMap[k]) };
+    }
+
+    function drawCharts(mCanvasId, yCanvasId, keyPrefix, year) {
+      const data = buildChartData(year);
+      if (charts[keyPrefix + 'M']) charts[keyPrefix + 'M'].destroy();
+      if (charts[keyPrefix + 'Y']) charts[keyPrefix + 'Y'].destroy();
+      charts[keyPrefix + 'M'] = new Chart(document.getElementById(mCanvasId), {
+        type: 'bar',
+        data: { labels: data.months, datasets: [{ label: `Monthly Collection (${year})`, data: data.mVals, backgroundColor: '#2563eb', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+      charts[keyPrefix + 'Y'] = new Chart(document.getElementById(yCanvasId), {
+        type: 'bar',
+        data: { labels: data.yLabels, datasets: [{ label: 'Yearly Collection', data: data.yVals, backgroundColor: '#059669', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    window.renderDashboardCharts = () => {
+      const year = document.getElementById('dashMonthYear').value || '2026';
+      drawCharts('dashMonthlyChart', 'dashYearlyChart', 'dash', year);
+    };
+
+    window.renderCustomers = () => {
+      const q = document.getElementById('customerSearch').value.toLowerCase();
+      const isAdmin = currentUser.role === 'Director - Admin';
+      const isAcc = currentUser.role === 'Accountant';
+      const canSendEmail = isAdmin || isAcc;
+      const rows = appState.customers.filter(c =>
+        c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) ||
+        (c.contact || '').toLowerCase().includes(q) || c.collector.toLowerCase().includes(q)
+      );
+      document.getElementById('customersTableBody').innerHTML = rows.map(c => {
+        const paid = getCustomerPaid(c.id);
+        const bal = Math.max(0, c.payable - paid);
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-medium">${c.id}</td>
+          <td class="px-4 py-2.5 font-semibold text-slate-900">${c.name}</td>
+          <td class="px-4 py-2.5">${c.contact || '-'}</td>
+          <td class="px-4 py-2.5 text-slate-500">${c.email || '-'}</td>
+          <td class="px-4 py-2.5">${c.collector}</td>
+          <td class="px-4 py-2.5">${fmtINR(c.payable)}</td>
+          <td class="px-4 py-2.5 text-emerald-700 font-medium">${fmtINR(paid)}</td>
+          <td class="px-4 py-2.5 text-amber-700 font-medium">${fmtINR(bal)}</td>
+          <td class="px-4 py-2.5">${fmtINR(c.perDay)}</td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+            <button onclick="window.viewLedger('${c.id}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-medium">Ledger</button>
+            ${canSendEmail ? `<button onclick="window.openSendEmailModal('${c.id}')" class="px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium"><i class="fa-solid fa-paper-plane mr-1"></i>Send</button>` : ''}
+            ${isAdmin ? `<button onclick="window.deleteCustomer('${c.id}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium">Delete</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No customers found.</td></tr>`;
+    };
+
+    window.openSendEmailModal = (id) => {
+      const c = appState.customers.find(x => x.id === id);
+      if (!c) return;
+      const paid = getCustomerPaid(c.id);
+      const bal = Math.max(0, c.payable - paid);
+      document.getElementById('seTo').value = c.email || '';
+      document.getElementById('seSubject').value = `Account Statement - ${c.name} (${c.id})`;
+      document.getElementById('seBody').value =
+        `Dear ${c.name},\n\nHere is your latest Daily Collection account summary:\n- Customer ID: ${c.id}\n- Total Payable: ${fmtINR(c.payable)}\n- Paid Amount: ${fmtINR(paid)}\n- Due Balance: ${fmtINR(bal)}\n- Daily Installment: ${fmtINR(c.perDay)}\n\nThank you.`;
+      window.openModal('sendEmailModal');
+    };
+    window.copyIndividualEmail = () => {
+      const txt = `To: ${document.getElementById('seTo').value}\nSubject: ${document.getElementById('seSubject').value}\n\n${document.getElementById('seBody').value}`;
+      navigator.clipboard.writeText(txt).then(() => toast('Email message copied!'));
+    };
+    window.launchIndividualMailto = () => {
+      const to = document.getElementById('seTo').value.trim();
+      if (!to) return toast('Please enter a valid recipient email address.');
+      const sub = encodeURIComponent(document.getElementById('seSubject').value);
+      const body = encodeURIComponent(document.getElementById('seBody').value);
+      window.location.href = `mailto:${encodeURIComponent(to)}?subject=${sub}&body=${body}`;
+    };
+
+    window.openAddCustomerModal = () => {
+      document.getElementById('ncCollector').innerHTML = appState.collectors.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+      document.getElementById('ncIssueDate').value = todayStr();
+      window.calcLoanPreview();
+      window.openModal('addCustomerModal');
+    };
+    window.calcLoanPreview = () => {
+      const amt = Number(document.getElementById('ncAmount').value || 0);
+      const days = Math.max(1, Number(document.getElementById('ncDays').value || 1));
+      const rate = Number(document.getElementById('ncRate').value || 0);
+      const payable = Math.round(amt + (amt * rate / 100));
+      const perDay = Math.round(payable / days);
+      document.getElementById('ncPayablePreview').textContent = fmtINR(payable);
+      document.getElementById('ncPerDayPreview').textContent = fmtINR(perDay);
+    };
+    window.saveCustomer = () => {
+      const id = document.getElementById('ncId').value.trim();
+      const name = document.getElementById('ncName').value.trim();
+      const contact = document.getElementById('ncContact').value.trim();
+      if (!id || !name || !contact) return toast('Please fill required customer fields.');
+      if (appState.customers.some(c => c.id.toLowerCase() === id.toLowerCase())) return toast('Customer ID already exists.');
+      const amt = Number(document.getElementById('ncAmount').value || 0);
+      const days = Math.max(1, Number(document.getElementById('ncDays').value || 1));
+      const rate = Number(document.getElementById('ncRate').value || 0);
+      const payable = Math.round(amt + (amt * rate / 100));
+      const perDay = Math.round(payable / days);
+      appState.customers.push({
+        id, name, contact,
+        email: document.getElementById('ncEmail').value.trim(),
+        collector: document.getElementById('ncCollector').value,
+        issueDate: document.getElementById('ncIssueDate').value || todayStr(),
+        amount: amt, days, rate, payable, perDay
+      });
+      saveState(); window.closeModal('addCustomerModal'); window.renderCustomers(); toast('Customer added.');
+    };
+    window.deleteCustomer = (id) => {
+      const cust = appState.customers.find(c => c.id === id);
+      if (!cust) return;
+      showConfirm(`Delete customer ${cust.name} (${cust.id})?`, () => {
+        appState.customers = appState.customers.filter(c => c.id !== id);
+        addDeletionLog('Customer', `${cust.id} - ${cust.name} (Contact: ${cust.contact})`);
+        saveState(); window.renderCustomers(); toast('Customer deleted & logged.');
+      });
+    };
+
+    window.viewLedger = (id) => {
+      const c = appState.customers.find(x => x.id === id);
+      if (!c) return;
+      const paid = getCustomerPaid(id);
+      const rows = appState.collections.filter(x => x.customerId === id).sort((a,b) => b.date.localeCompare(a.date));
+      document.getElementById('ledgerTitle').textContent = `Ledger: ${c.name} (${c.id})`;
+      document.getElementById('ledgerContent').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
+          <div><div class="text-xs text-slate-500">Payable</div><div class="font-bold">${fmtINR(c.payable)}</div></div>
+          <div><div class="text-xs text-slate-500">Paid</div><div class="font-bold text-emerald-700">${fmtINR(paid)}</div></div>
+          <div><div class="text-xs text-slate-500">Balance</div><div class="font-bold text-amber-700">${fmtINR(Math.max(0, c.payable - paid))}</div></div>
+          <div><div class="text-xs text-slate-500">Contact</div><div class="font-bold">${c.contact || '-'}</div></div>
+        </div>
+        <table class="w-full text-xs border-t">
+          <thead><tr class="text-left text-slate-500 border-b"><th class="py-2">Date</th><th class="py-2">Collector</th><th class="py-2">Amount</th><th class="py-2">Fine</th><th class="py-2">Notes</th></tr></thead>
+          <tbody>${rows.map(r => `<tr class="border-b"><td class="py-2">${r.date}</td><td class="py-2">${r.collector}</td><td class="py-2 font-semibold">${fmtINR(r.amount)}</td><td class="py-2">${fmtINR(r.fine)}</td><td class="py-2">${r.notes || '-'}</td></tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">No payments yet.</td></tr>'}</tbody>
+        </table>`;
+      window.openModal('ledgerModal');
+    };
+
+    window.renderCollections = () => {
+      const fc = document.getElementById('colFilterCustomer').value.toLowerCase();
+      const fcol = document.getElementById('colFilterCollector').value.toLowerCase();
+      const fm = document.getElementById('colFilterMonth').value;
+      const fy = document.getElementById('colFilterYear').value;
+      const isAdmin = currentUser.role === 'Director - Admin';
+
+      const rows = appState.collections.filter(c =>
+        c.customerName.toLowerCase().includes(fc) &&
+        c.collector.toLowerCase().includes(fcol) &&
+        (!fm || c.date.slice(5, 7) === fm) &&
+        (!fy || c.date.slice(0, 4) === fy)
+      ).sort((a,b) => b.date.localeCompare(a.date));
+
+      document.getElementById('colFilteredCount').textContent = rows.length;
+      document.getElementById('colFilteredTotal').textContent = fmtINR(rows.reduce((s, r) => s + Number(r.amount || 0), 0));
+
+      document.getElementById('collectionsTableBody').innerHTML = rows.map(r => `<tr class="hover:bg-slate-50">
+        <td class="px-4 py-2.5">${r.date}</td>
+        <td class="px-4 py-2.5">${r.customerId}</td>
+        <td class="px-4 py-2.5 font-semibold">${r.customerName}</td>
+        <td class="px-4 py-2.5">${r.collector}</td>
+        <td class="px-4 py-2.5 font-semibold text-emerald-700">${fmtINR(r.amount)}</td>
+        <td class="px-4 py-2.5">${fmtINR(r.fine)}</td>
+        <td class="px-4 py-2.5 text-slate-500">${r.notes || '-'}</td>
+        <td class="px-4 py-2.5 text-right">${isAdmin ? `<button onclick="window.deleteCollection(${r.id})" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium">Delete</button>` : '<span class="text-xs text-slate-400">Read-only</span>'}</td>
+      </tr>`).join('') || `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">No collections match filters.</td></tr>`;
+    };
+
+    window.openAddCollectionModal = () => {
+      document.getElementById('nclCustomer').innerHTML = appState.customers.map(c => `<option value="${c.id}">${c.id} - ${c.name}</option>`).join('');
+      document.getElementById('nclCollector').innerHTML = appState.collectors.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+      document.getElementById('nclDate').value = todayStr();
+      window.autoFillCollectionAmount();
+      window.openModal('addCollectionModal');
+    };
+    window.autoFillCollectionAmount = () => {
+      const id = document.getElementById('nclCustomer').value;
+      const c = appState.customers.find(x => x.id === id);
+      if (c) {
+        document.getElementById('nclAmount').value = c.perDay;
+        document.getElementById('nclCollector').value = c.collector;
+      }
+    };
+    window.saveCollection = () => {
+      const id = document.getElementById('nclCustomer').value;
+      const cust = appState.customers.find(x => x.id === id);
+      const amount = Number(document.getElementById('nclAmount').value || 0);
+      if (!cust || amount <= 0) return toast('Select customer and enter valid amount.');
+      appState.collections.push({
+        id: Date.now(),
+        date: document.getElementById('nclDate').value || todayStr(),
+        customerId: cust.id,
+        customerName: cust.name,
+        collector: document.getElementById('nclCollector').value,
+        amount,
+        fine: Number(document.getElementById('nclFine').value || 0),
+        notes: document.getElementById('nclNotes').value.trim()
+      });
+      saveState(); populateYearSelectors(); window.closeModal('addCollectionModal'); window.renderCollections(); toast('Collection saved.');
+    };
+    window.deleteCollection = (id) => {
+      const rec = appState.collections.find(c => c.id === id);
+      if (!rec) return;
+      showConfirm(`Delete collection of ${fmtINR(rec.amount)} for ${rec.customerName} on ${rec.date}?`, () => {
+        appState.collections = appState.collections.filter(c => c.id !== id);
+        addDeletionLog('Collection', `${rec.date} - ${rec.customerName} (${fmtINR(rec.amount)})`);
+        saveState(); window.renderCollections(); toast('Collection deleted & logged.');
+      });
+    };
+
+    window.renderCollectors = () => {
+      document.getElementById('collectorsGrid').innerHTML = appState.collectors.map(c => `<div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
+        <div>
+          <div class="font-bold text-base text-slate-900">${c.name}</div>
+          <div class="text-xs text-blue-600 font-medium">${c.designation || 'Collector'}</div>
+          <div class="text-xs text-slate-600 mt-2"><i class="fa-solid fa-phone mr-1.5"></i>${c.contact || '-'}</div>
+          <div class="text-xs text-slate-500 mt-1"><i class="fa-solid fa-location-dot mr-1.5"></i>${c.address || '-'}</div>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="window.deleteCollector('${c.id}')" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Delete</button>
+        </div>
+      </div>`).join('');
+    };
+    window.openAddCollectorModal = () => window.openModal('addCollectorModal');
+    window.saveCollector = () => {
+      const name = document.getElementById('nctrName').value.trim();
+      const contact = document.getElementById('nctrContact').value.trim();
+      if (!name || !contact) return toast('Name and contact are required.');
+      appState.collectors.push({
+        id: 'COL' + Date.now(),
+        name, contact,
+        designation: document.getElementById('nctrRole').value.trim() || 'Field Assistant',
+        address: document.getElementById('nctrAddress').value.trim()
+      });
+      saveState(); window.closeModal('addCollectorModal'); window.renderCollectors(); toast('Collector added.');
+    };
+    window.deleteCollector = (id) => {
+      const col = appState.collectors.find(c => c.id === id);
+      if (!col) return;
+      showConfirm(`Delete collector ${col.name}?`, () => {
+        appState.collectors = appState.collectors.filter(c => c.id !== id);
+        addDeletionLog('Collector', `${col.name} (Contact: ${col.contact})`);
+        saveState(); window.renderCollectors(); toast('Collector deleted & logged.');
+      });
+    };
+
+    window.updateReportInputs = () => {
+      const mode = document.getElementById('reportMode').value;
+      const p = document.getElementById('repInputPrimary');
+      const pLbl = document.getElementById('repInputPrimaryLabel');
+      const sWrap = document.getElementById('repInputSecondaryWrap');
+      sWrap.classList.add('hidden');
+      if (mode === 'daily') { pLbl.textContent = 'Select Date'; p.type = 'date'; p.value = todayStr(); }
+      else if (mode === 'monthly') { pLbl.textContent = 'Select Month'; p.type = 'month'; p.value = todayStr().slice(0, 7); }
+      else if (mode === 'yearly') { pLbl.textContent = 'Enter Year'; p.type = 'number'; p.value = '2026'; }
+      else if (mode === 'range') { pLbl.textContent = 'Start Date'; p.type = 'date'; p.value = todayStr().slice(0, 8) + '01'; sWrap.classList.remove('hidden'); document.getElementById('repInputSecondary').value = todayStr(); }
+      else if (mode === 'customerName') { pLbl.textContent = 'Customer Name'; p.type = 'text'; p.value = ''; p.placeholder = 'Enter name'; }
+      else if (mode === 'customerId') { pLbl.textContent = 'Customer ID'; p.type = 'text'; p.value = ''; p.placeholder = 'e.g. C001'; }
+    };
+
+    function getFilteredReportRows() {
+      const mode = document.getElementById('reportMode').value;
+      const v1 = document.getElementById('repInputPrimary').value.trim();
+      const v2 = document.getElementById('repInputSecondary').value.trim();
+      return appState.collections.filter(c => {
+        if (mode === 'daily') return !v1 || c.date === v1;
+        if (mode === 'monthly') return !v1 || c.date.slice(0, 7) === v1;
+        if (mode === 'yearly') return !v1 || c.date.slice(0, 4) === v1;
+        if (mode === 'range') return (!v1 || c.date >= v1) && (!v2 || c.date <= v2);
+        if (mode === 'customerName') return c.customerName.toLowerCase().includes(v1.toLowerCase());
+        if (mode === 'customerId') return c.customerId.toLowerCase().includes(v1.toLowerCase());
+        return true;
+      }).sort((a,b) => b.date.localeCompare(a.date));
+    }
+
+    window.renderReport = () => {
+      const rows = getFilteredReportRows();
+      const mode = document.getElementById('reportMode').value;
+      const v1 = document.getElementById('repInputPrimary').value || 'All';
+      document.getElementById('printReportTitle').textContent = `Report Mode: ${mode.toUpperCase()} (${v1})`;
+      document.getElementById('reportTableHeading').textContent = `Report Results (${rows.length} rows)`;
+      document.getElementById('reportTotalAmount').textContent = fmtINR(rows.reduce((s, r) => s + Number(r.amount || 0), 0));
+      document.getElementById('reportTableBody').innerHTML = rows.map(r => `<tr class="hover:bg-slate-50">
+        <td class="px-4 py-2">${r.date}</td><td class="px-4 py-2">${r.customerId}</td><td class="px-4 py-2 font-semibold">${r.customerName}</td>
+        <td class="px-4 py-2">${r.collector}</td><td class="px-4 py-2 font-semibold text-emerald-700">${fmtINR(r.amount)}</td>
+        <td class="px-4 py-2">${fmtINR(r.fine)}</td><td class="px-4 py-2 text-slate-500">${r.notes || '-'}</td>
+      </tr>`).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">No records found for selected report.</td></tr>`;
+      const yr = (mode === 'yearly' && v1.length === 4) ? v1 : (mode === 'monthly' ? v1.slice(0, 4) : '2026');
+      drawCharts('repMonthlyChart', 'repYearlyChart', 'rep', yr);
+    };
+
+    window.exportReportCSV = () => {
+      const rows = getFilteredReportRows();
+      const csv = [['Date','CustomerID','CustomerName','Collector','Amount','Fine','Notes'].join(',')]
+        .concat(rows.map(r => [r.date, r.customerId, `"${r.customerName}"`, `"${r.collector}"`, r.amount, r.fine, `"${r.notes || ''}"`].join(',')))
+        .join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'collection_report.csv';
+      a.click();
+    };
+
+    window.renderUsers = () => {
+      document.getElementById('totalUsersCount').textContent = appState.users.length;
+      document.getElementById('usersTableBody').innerHTML = appState.users.map(u => {
+        const show = !!revealedPasswords[u.username];
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-semibold text-slate-900">${u.username}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">${u.role}</span></td>
+          <td class="px-4 py-2.5">${u.contact || '-'}</td>
+          <td class="px-4 py-2.5 text-slate-500">${u.email || '-'}</td>
+          <td class="px-4 py-2.5 font-mono text-xs">${show ? u.password : '••••••'} <button onclick="window.togglePass('${u.username}')" class="ml-2 text-blue-600 underline">${show ? 'Hide' : 'Show'}</button></td>
+          <td class="px-4 py-2.5 text-right"><button onclick="window.deleteUser('${u.username}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium">Delete</button></td>
+        </tr>`;
+      }).join('');
+    };
+    window.togglePass = (username) => { revealedPasswords[username] = !revealedPasswords[username]; window.renderUsers(); };
+    window.openAddUserModal = () => window.openModal('addUserModal');
+    window.saveUser = () => {
+      const username = document.getElementById('nuName').value.trim();
+      const password = document.getElementById('nuPass').value;
+      const role = document.getElementById('nuRole').value;
+      const contact = document.getElementById('nuContact').value.trim();
+      if (!username || !password || !contact) return toast('Username, password & contact are required.');
+      if (appState.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return toast('Username already exists.');
+      appState.users.push({ username, password, role, contact, email: document.getElementById('nuEmail').value.trim() });
+      saveState(); window.closeModal('addUserModal'); window.renderUsers(); toast('User added.');
+    };
+    window.deleteUser = (username) => {
+      if (username === currentUser.username) return toast('You cannot delete the currently signed-in user.');
+      const u = appState.users.find(x => x.username === username);
+      if (!u) return;
+      if (u.role === 'Director - Admin' && appState.users.filter(x => x.role === 'Director - Admin').length <= 1) {
+        return toast('Cannot delete the last Director - Admin.');
+      }
+      showConfirm(`Delete user ${username}?`, () => {
+        appState.users = appState.users.filter(x => x.username !== username);
+        addDeletionLog('User', `${username} (${u.role})`);
+        saveState(); window.renderUsers(); toast('User deleted & logged.');
+      });
+    };
+
+    window.renderLogs = () => {
+      document.getElementById('logsTableBody').innerHTML = appState.deletionLogs.map(l => `<tr class="hover:bg-slate-50">
+        <td class="px-4 py-2.5">${l.date}</td><td class="px-4 py-2.5">${l.time}</td>
+        <td class="px-4 py-2.5 font-semibold">${l.username}</td><td class="px-4 py-2.5">${l.role}</td>
+        <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-red-50 text-red-700 text-xs font-semibold">${l.category}</span></td>
+        <td class="px-4 py-2.5">${l.details}</td>
+      </tr>`).join('') || `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No deletion logs recorded yet.</td></tr>`;
+    };
+
+    window.openResetVerifyModal = () => {
+      if (!currentUser || currentUser.role !== 'Director - Admin') return toast('Only Director - Admin can reset data.');
+      document.getElementById('resetVerifyInput').value = '';
+      document.getElementById('resetVerifyError').classList.add('hidden');
+      window.openModal('resetVerifyModal');
+    };
+    window.executeResetData = () => {
+      if (!currentUser || currentUser.role !== 'Director - Admin') return;
+      const val = document.getElementById('resetVerifyInput').value.trim();
+      const err = document.getElementById('resetVerifyError');
+      if (val !== 'RESET') {
+        err.textContent = 'Verification failed: please type RESET in all caps to proceed.';
+        err.classList.remove('hidden');
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      appState = loadState();
+      saveState();
+      window.closeModal('resetVerifyModal');
+      applyUserSession();
+      toast('All data has been reset to default.');
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      appState = loadState();
+      saveState();
+      ['loginUsername', 'loginPassword', 'loginRole'].forEach(id => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') window.handleSignIn();
+        });
+      });
+      try {
+        const savedUser = sessionStorage.getItem('dc_current_user');
+        if (savedUser) { currentUser = JSON.parse(savedUser); applyUserSession(); }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
