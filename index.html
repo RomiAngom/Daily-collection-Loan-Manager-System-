@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Collection & Loan Management System</title>
+  <link rel="icon" type="image/x-icon" href="Logo.ico" />
+  <link rel="shortcut icon" type="image/x-icon" href="Logo.ico" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
@@ -23,16 +25,13 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
   <!-- LOGIN SCREEN -->
-  <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4" style="display:flex;">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-200">
-      <div class="text-center mb-6">
+  <img src="Logo.ico" alt="Logo" class="w-14 h-14 mx-auto rounded-2xl object-cover shadow-lg mb-3 bg-white" />
         <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shadow-lg mb-3">
           <i class="fa-solid fa-wallet"></i>
         </div>
         <h1 class="text-2xl font-bold text-slate-900">Daily Collection System</h1>
         <p class="text-sm text-slate-500 mt-1">Sign in with your assigned credentials & role</p>
       </div>
-
       <div id="loginError" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
 
       <div class="space-y-4">
@@ -68,9 +67,7 @@
     <!-- Sidebar -->
     <aside class="no-print w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0 min-h-screen sticky top-0">
       <div class="p-5 border-b border-slate-800 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white text-lg">
-          <i class="fa-solid fa-wallet"></i>
-        </div>
+      <img src="Logo.ico" alt="Logo" class="w-10 h-10 rounded-xl object-cover bg-white shrink-0" />
         <div>
           <h2 class="font-bold text-sm leading-tight">Daily Collection</h2>
           <p class="text-xs text-slate-400">Loan Management</p>
